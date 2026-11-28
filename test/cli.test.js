@@ -40,6 +40,30 @@ function runCli(args) {
   return spawnSync('node', ['src/cli.js', ...args], { encoding: 'utf8' });
 }
 
+test('emits SARIF rule metadata and exact finding details from CLI input', () => {
+  const input = `.tmp-cli-sarif-details-${process.pid}.jsonl`;
+  try {
+    execFileSync('node', ['-e', `require('node:fs').writeFileSync('${input}', ${JSON.stringify('{"phase":"execution","action":"deploy","target":"production","dryRun":false}\n')})`]);
+    const result = runCli([input, '--format', 'sarif']);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stderr, '');
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.$schema, 'https://json.schemastore.org/sarif-2.1.0.json');
+    assert.equal(report.runs.length, 1);
+    const run = report.runs[0];
+    assert.equal(run.tool.driver.name, 'action-plan-diff-skill');
+    const resultFinding = run.results.find((finding) => finding.ruleId === 'live-action-without-approval');
+    assert.deepEqual(resultFinding, {
+      ruleId: 'live-action-without-approval',
+      level: 'error',
+      message: { text: 'Live action lacks approval: "deploy" at "production"' }
+    });
+    assert.ok(run.tool.driver.rules.some((rule) => rule.id === resultFinding.ruleId && rule.shortDescription.text));
+  } finally {
+    execFileSync('node', ['-e', `require('node:fs').rmSync('${input}', { force: true })`]);
+  }
+});
+
 test('supports documented output formats and the json alias', () => {
   for (const args of [
     ['fixtures/sample.jsonl', '--format', 'markdown'],
