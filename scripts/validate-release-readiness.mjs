@@ -23,6 +23,8 @@ for (const script of ['check', 'test', 'smoke', 'package:smoke', 'release:check'
 for (const file of [
   'src',
   'fixtures',
+  'scripts',
+  'test',
   'docs',
   'SKILL.md',
   'README.md',
