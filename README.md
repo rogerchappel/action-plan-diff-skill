@@ -26,7 +26,10 @@ runtime smoke and pack checks run.
 Use `npm run package:smoke` or `npm pack --dry-run` when package contents
 change. The package allowlist includes the CLI source, fixtures, docs, skill
 instructions, README, license, security policy, changelog, and contribution
-guide.
+guide. The automated test suite under `test/` is intentionally included in the
+published npm package: this keeps the allowlist policy explicit and lets
+consumers inspect the regression coverage. Tests are not a runtime dependency
+and are not executed by the installed CLI.
 
 ## What it checks
 
