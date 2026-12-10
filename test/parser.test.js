@@ -111,3 +111,18 @@ test('rejects truncated JSON-looking array lines', () => {
     /Input line 1 contains malformed JSON/
   );
 });
+
+test('parses JSONL records separated by lone carriage returns', () => {
+  const records = parseInput('{"role":"user","content":"first"}\r{"role":"assistant","content":"second"}');
+
+  assert.equal(records.length, 2);
+  assert.equal(records[0].content, 'first');
+  assert.equal(records[1].content, 'second');
+});
+
+test('reports physical lines for malformed JSONL separated by lone carriage returns', () => {
+  assert.throws(
+    () => parseInput('{"role":"user"}\r\r{"phase":"execution"'),
+    /Input line 3 contains malformed JSON/
+  );
+});
