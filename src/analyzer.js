@@ -69,9 +69,13 @@ function actionLabelFromKey(key) {
 
 function actionIdentity(record) {
   if (record.structured && (typeof record.action !== 'string' || !record.action.trim())) return null;
-  const action = String(record.action ?? record.content ?? 'unknown').trim().toLowerCase();
-  const target = String(record.target ?? 'local').trim().toLowerCase() || 'local';
+  const action = normalizeIdentifier(String(record.action ?? record.content ?? 'unknown'));
+  const target = normalizeIdentifier(String(record.target ?? 'local')) || 'local';
   return [action, target];
+}
+
+function normalizeIdentifier(value) {
+  return value.trim().normalize('NFC').toLowerCase().normalize('NFC');
 }
 
 function formatIdentity([action, target]) {
