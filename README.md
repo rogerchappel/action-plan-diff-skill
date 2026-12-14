@@ -50,8 +50,10 @@ mode. Missing or string values such as `"dryRun":"false"` produce blocking
 contract findings instead of a `plan-matched` result.
 
 Every structured plan and execution record must also include `action` as a
-non-empty string. Matching trims surrounding whitespace and ignores case for
-both `action` and `target`; an omitted or blank target means `local`, while
+non-empty string. Matching trims surrounding whitespace, applies Unicode NFC normalization,
+then ignores case using JavaScript lowercase semantics (followed by NFC again)
+for both `action` and `target`; this is not full Unicode case folding. An omitted
+or blank target means `local`, while
 different non-empty targets remain distinct identities. Internally, matching
 uses the normalized action and target as a structured pair, so delimiter
 characters in either value cannot make distinct pairs equivalent. Findings

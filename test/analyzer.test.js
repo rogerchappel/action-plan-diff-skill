@@ -116,6 +116,16 @@ test('normalizes structured action and target identity for matching', () => {
   assert.ok(result.findings.some((finding) => finding.code === 'plan-matched'));
 });
 
+test('matches identifiers using case-insensitive Unicode lowercase semantics', () => {
+  const equivalent = analyze(parseInput(`{"phase":"plan","action":"İNSPECT","target":"CAFÉ","dryRun":true}\n{"phase":"execution","action":"i\\u0307nspect","target":"cafe\\u0301","dryRun":true}`));
+  assert.equal(equivalent.summary.status, 'ready');
+  assert.ok(equivalent.findings.some((finding) => finding.code === 'plan-matched'));
+
+  const distinct = analyze(parseInput(`{"phase":"plan","action":"inspect","target":"local","dryRun":true}\n{"phase":"execution","action":"inspect","target":"localı","dryRun":true}`));
+  assert.ok(distinct.findings.some((finding) => finding.code === 'unplanned-action'));
+  assert.ok(distinct.findings.some((finding) => finding.code === 'planned-action-not-executed'));
+});
+
 test('keeps otherwise identical structured actions distinct by target', () => {
   const result = analyze(parseInput(`{"phase":"plan","action":"inspect","target":"staging","dryRun":true}
 {"phase":"execution","action":"inspect","target":"production","dryRun":true}`));
