@@ -45,19 +45,38 @@ for (const entry of ['README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'CON
 
 console.log('Verified package support documents.');
 
+// This list captures the complete npm-pack surface from the current files allowlist.
 const expectedPackedFiles = [
+  'CHANGELOG.md',
+  'CONTRIBUTING.md',
+  'LICENSE',
+  'README.md',
+  'SECURITY.md',
+  'SKILL.md',
+  'docs/ORCHESTRATION.md',
+  'docs/PRD.md',
+  'docs/RELEASE_CANDIDATE.md',
+  'docs/TASKS.md',
+  'docs/release-checklist.md',
+  'fixtures/ready.jsonl',
+  'fixtures/sample.jsonl',
+  'package.json',
+  'scripts/build-check.js',
+  'scripts/check-syntax.mjs',
+  'scripts/smoke-cli.mjs',
+  'scripts/validate-release-readiness.mjs',
+  'scripts/validate.sh',
+  'scripts/verify-package-bin.mjs',
+  'src/analyzer.js',
   'src/cli.js',
   'src/index.js',
-  'src/analyzer.js',
-  'fixtures/sample.jsonl',
-  'scripts/verify-package-bin.mjs',
-  'docs/RELEASE_CANDIDATE.md',
-  'SKILL.md',
-  'README.md',
-  'LICENSE',
-  'SECURITY.md',
-  'CHANGELOG.md',
-  'CONTRIBUTING.md'
+  'src/parser.js',
+  'src/report.js',
+  'test/analyzer.test.js',
+  'test/check-syntax.test.js',
+  'test/cli.test.js',
+  'test/parser.test.js',
+  'test/report.test.js'
 ];
 
 const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
@@ -68,12 +87,17 @@ const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
 const [pack] = JSON.parse(output);
 const publishedFiles = new Set(pack.files.map((file) => file.path));
 const missingPackedFiles = expectedPackedFiles.filter((file) => !publishedFiles.has(file));
+const unexpectedPackedFiles = [...publishedFiles].filter((file) => !expectedPackedFiles.includes(file));
 
-if (missingPackedFiles.length > 0) {
-  throw new Error(`package dry-run missing expected file(s): ${missingPackedFiles.join(', ')}`);
+if (missingPackedFiles.length > 0 || unexpectedPackedFiles.length > 0) {
+  const details = [
+    ...(missingPackedFiles.length > 0 ? [`missing: ${missingPackedFiles.join(', ')}`] : []),
+    ...(unexpectedPackedFiles.length > 0 ? [`unexpected: ${unexpectedPackedFiles.sort().join(', ')}`] : [])
+  ];
+  throw new Error(`package dry-run contents do not match expected files (${details.join('; ')})`);
 }
 
-console.log(`Verified package dry-run contents (${pack.files.length} file(s)).`);
+console.log(`Verified exact package dry-run contents (${publishedFiles.size} file(s)).`);
 
 const consumerDir = await mkdtemp(join(tmpdir(), 'action-plan-diff-package-smoke-'));
 
