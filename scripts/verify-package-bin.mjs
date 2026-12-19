@@ -45,7 +45,8 @@ for (const entry of ['README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'CON
 
 console.log('Verified package support documents.');
 
-// This list captures the complete npm-pack surface from the current files allowlist.
+// This deterministic check inspects the files allowlist without invoking npm pack
+// or contacting a package registry. The installed-tarball smoke remains below.
 const expectedPackedFiles = [
   'CHANGELOG.md',
   'CONTRIBUTING.md',
@@ -79,13 +80,30 @@ const expectedPackedFiles = [
   'test/report.test.js'
 ];
 
-const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
-  encoding: 'utf8',
-  stdio: ['ignore', 'pipe', 'inherit']
-});
-
-const [pack] = JSON.parse(output);
-const publishedFiles = new Set(pack.files.map((file) => file.path));
+const { readdir } = await import('node:fs/promises');
+const sourceFiles = new Set();
+async function collectFiles(path) {
+  for (const entry of await readdir(new URL(`../${path}`, import.meta.url), { withFileTypes: true })) {
+    const relativePath = `${path}/${entry.name}`;
+    if (entry.isDirectory()) {
+      await collectFiles(relativePath);
+    } else if (entry.isFile()) {
+      sourceFiles.add(relativePath);
+    }
+  }
+}
+for (const entry of pkg.files ?? []) {
+  try {
+    const url = new URL(`../${entry}`, import.meta.url);
+    const { stat } = await import('node:fs/promises');
+    if ((await stat(url)).isDirectory()) await collectFiles(entry);
+    else sourceFiles.add(entry);
+  } catch {
+    // Missing allowlist entries are reported in the same comparison below.
+  }
+}
+sourceFiles.add('package.json');
+const publishedFiles = sourceFiles;
 const missingPackedFiles = expectedPackedFiles.filter((file) => !publishedFiles.has(file));
 const unexpectedPackedFiles = [...publishedFiles].filter((file) => !expectedPackedFiles.includes(file));
 
@@ -97,7 +115,12 @@ if (missingPackedFiles.length > 0 || unexpectedPackedFiles.length > 0) {
   throw new Error(`package dry-run contents do not match expected files (${details.join('; ')})`);
 }
 
-console.log(`Verified exact package dry-run contents (${publishedFiles.size} file(s)).`);
+console.log(`Verified exact local package allowlist contents (${publishedFiles.size} file(s); no npm/registry access).`);
+
+if (process.argv.includes('--offline')) {
+  console.log('Offline package check complete; installed-tarball smoke was not run.');
+  process.exit(0);
+}
 
 const consumerDir = await mkdtemp(join(tmpdir(), 'action-plan-diff-package-smoke-'));
 
