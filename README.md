@@ -23,8 +23,10 @@ npm run release:check
 required support docs, CLI bin metadata, and CI presence before the heavier
 runtime smoke and pack checks run.
 
-Use `npm run package:smoke` or `npm pack --dry-run` when package contents
-change. The package allowlist includes the CLI source, fixtures, docs, skill
+Use `npm run package:check` to verify the exact package allowlist locally
+without npm or registry access. Use `npm run package:smoke` for the
+registry-dependent installed-tarball consumer smoke, or `npm pack --dry-run`
+when package contents change. The package allowlist includes the CLI source, fixtures, docs, skill
 instructions, README, license, security policy, changelog, and contribution
 guide. The automated test suite under `test/` is intentionally included in the
 published npm package: this keeps the allowlist policy explicit and lets
