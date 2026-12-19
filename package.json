@@ -16,6 +16,7 @@
     "lint": "npm run check",
     "build": "node scripts/build-check.js",
     "smoke": "node scripts/smoke-cli.mjs",
+    "package:check": "node scripts/verify-package-bin.mjs --offline",
     "package:smoke": "node scripts/verify-package-bin.mjs",
     "release:readiness": "node scripts/validate-release-readiness.mjs",
     "release:check": "npm run release:readiness && npm run lint && npm test && npm run test:sarif && npm run build && npm run smoke && npm run package:smoke",
